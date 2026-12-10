@@ -65,7 +65,7 @@ Build a clean, standalone fullstack Bug Tracker prototype for a simulated fictio
 - **Defaults Chosen (Our Calls — Confirmable by User):**
   - Fictional client/app name: **NovaTrack** (simulated web app team bug tracker).
   - One active/latest `reviewNote` per bug (displayed as a highlighted "Reporter Request" badge with timestamp and author/role label; Admin can resolve/clear it when updating the bug or via an explicit "Clear Note" action).
-  - Separate `client/` (Vite React) and `server/` (Express + SQLite) directories with root convenience scripts (`npm run dev`, `npm test`), plus Vite proxy to `/api` in dev.
+  - Separate `client/` (Vite React on port `5173`) and `server/` (Express + SQLite on port `3001`) directories that install, run, and test independently via their own separate terminal commands (with CORS configured on Express).
   - Include setup + implementation notes and a `.pptx` deck in the repo for complete submission readiness.
 
 ## 6. Left to the Builder
