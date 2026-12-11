@@ -10,7 +10,7 @@ Standalone fullstack Bug Tracker prototype built for **ASSESSMENT FS-011** using
 - **Update Severity & Status (`PATCH /api/bugs/:id`):** Inline dropdown updates persisted immediately to SQLite (`server/data/novatrack.db`) across browser refreshes and server restarts.
 - **Simulated Role Access Control (`X-User-Role`):**
   - **Reporter (QA):** Can report bugs, search/filter bugs, and send a **Review Request / Note for Admin** (`POST /api/bugs/:id/review-note`). Severity & Status dropdowns are locked in the UI, and direct `PATCH` API calls are rejected with `403 Forbidden`.
-  - **Developer / Admin:** Can report bugs, update Severity & Status, view Reporter notes, and mark notes addressed (`clearReviewNote: true`).
+  - **Developer / Admin:** Can report bugs, update Severity & Status, resolve bugs with a **Resolution Note** (`status: "Resolved"` + fix summary), view Reporter notes, and mark notes addressed (`clearReviewNote: true`).
 - **Both-Side Validation:** React form validation + Express API validation reject whitespace-only strings, out-of-range lengths, invalid enums, and bad IDs (`400 Bad Request`).
 - **Filter & Empty State:** Filter by `Status`, `Severity`, and text search, with a clear empty state and **Clear filters** action.
 
@@ -64,12 +64,12 @@ Open `http://localhost:5173` in your browser. *(Optional env vars: `PORT` and `C
 
 ## Running Tests Independently
 
-- **Backend tests (`17` tests):**
+- **Backend tests (`20` tests):**
   ```bash
   cd server
   npm test
   ```
-- **Frontend tests & production build (`4` tests + Vite build):**
+- **Frontend tests & production build (`5` tests + Vite build):**
   ```bash
   cd client
   npm test

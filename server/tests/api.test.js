@@ -285,4 +285,42 @@ describe('Express bug tracker API', () => {
     assert.equal(clearBody.bug.severity, 'High');
     assert.equal(clearBody.bug.reviewNote, null);
   });
+
+  it('PATCH /api/bugs/:id lets admin resolve a bug with resolutionNote and rejects invalid/reporter attempts', async () => {
+    const ctx = await startTestServer();
+    active.push(ctx);
+
+    const listBody = await (await fetch(`${ctx.baseUrl}/api/bugs`)).json();
+    const targetId = listBody.bugs.find((b) => b.status === 'Open').id;
+
+    const reporterAttempt = await fetch(`${ctx.baseUrl}/api/bugs/${targetId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-User-Role': 'reporter' },
+      body: JSON.stringify({ status: 'Resolved', resolutionNote: 'Trying to resolve' })
+    });
+    assert.equal(reporterAttempt.status, 403);
+
+    const badNote = await fetch(`${ctx.baseUrl}/api/bugs/${targetId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-User-Role': 'admin' },
+      body: JSON.stringify({ status: 'Resolved', resolutionNote: '  ' })
+    });
+    assert.equal(badNote.status, 400);
+
+    const resolveRes = await fetch(`${ctx.baseUrl}/api/bugs/${targetId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-User-Role': 'admin' },
+      body: JSON.stringify({
+        status: 'Resolved',
+        resolutionNote: 'Added responsive CSS and fixed button click binding.',
+        clearReviewNote: true
+      })
+    });
+    assert.equal(resolveRes.status, 200);
+    const resolvedBody = await resolveRes.json();
+    assert.equal(resolvedBody.bug.status, 'Resolved');
+    assert.equal(resolvedBody.bug.resolutionNote, 'Added responsive CSS and fixed button click binding.');
+    assert.ok(resolvedBody.bug.resolvedAt);
+    assert.equal(resolvedBody.bug.reviewNote, null);
+  });
 });

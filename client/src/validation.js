@@ -73,3 +73,10 @@ export function validateReviewNoteInput(values) {
     }
   };
 }
+
+/**
+ * Validate an Admin resolution note when resolving a bug.
+ */
+export function validateResolutionInput(value) {
+  return validateText(value, 'Resolution note', 3, 500);
+}

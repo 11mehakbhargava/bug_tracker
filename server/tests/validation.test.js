@@ -118,4 +118,28 @@ describe('validation and role policy', () => {
     assert.ok(badRes.errors.reviewNote);
     assert.ok(badRes.errors.reviewNoteBy);
   });
+
+  it('validates resolutionNote in update-bug and forces/requires Resolved status', () => {
+    const okResolve = validateUpdateBug({
+      resolutionNote: '  Patched click handler in checkout button  ',
+      clearReviewNote: true
+    });
+    assert.equal(okResolve.ok, true);
+    assert.deepEqual(okResolve.data, {
+      status: 'Resolved',
+      resolutionNote: 'Patched click handler in checkout button',
+      clearReviewNote: true
+    });
+
+    const blankResolve = validateUpdateBug({ status: 'Resolved', resolutionNote: '   ' });
+    assert.equal(blankResolve.ok, false);
+    assert.ok(blankResolve.errors.resolutionNote);
+
+    const mismatchStatus = validateUpdateBug({
+      status: 'Open',
+      resolutionNote: 'Fixed something'
+    });
+    assert.equal(mismatchStatus.ok, false);
+    assert.ok(mismatchStatus.errors.status);
+  });
 });

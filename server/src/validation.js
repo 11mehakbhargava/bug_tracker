@@ -111,8 +111,23 @@ export function validateUpdateBug(payload) {
     }
   }
 
+  if (payload.resolutionNote !== undefined) {
+    const noteCheck = validateTrimmedString(payload.resolutionNote, 'Resolution note', 3, 500);
+    if (!noteCheck.ok) {
+      errors.resolutionNote = noteCheck.error;
+    } else {
+      data.resolutionNote = noteCheck.value;
+    }
+
+    if (payload.status === undefined) {
+      data.status = 'Resolved';
+    } else if (payload.status !== 'Resolved' && !errors.status) {
+      errors.status = 'Status must be Resolved when providing a resolution note.';
+    }
+  }
+
   if (Object.keys(errors).length === 0 && Object.keys(data).length === 0) {
-    errors.form = 'Provide at least one field to update (severity, status, or clearReviewNote).';
+    errors.form = 'Provide at least one field to update (severity, status, resolutionNote, or clearReviewNote).';
   }
 
   if (Object.keys(errors).length > 0) {

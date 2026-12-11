@@ -41,7 +41,9 @@ const SEED_BUGS = [
     reporterName: 'Riya (Product)',
     reviewNote: null,
     reviewNoteBy: null,
-    reviewNoteAt: null
+    reviewNoteAt: null,
+    resolutionNote: 'Synced unread badge state with mark-all-read store action.',
+    resolvedAt: '2026-12-10T16:45:00.000Z'
   },
   {
     title: 'Webhook retry schedule ignores exponential backoff',
@@ -81,6 +83,8 @@ function mapRow(row) {
     reviewNote: row.review_note ?? null,
     reviewNoteBy: row.review_note_by ?? null,
     reviewNoteAt: row.review_note_at ?? null,
+    resolutionNote: row.resolution_note ?? null,
+    resolvedAt: row.resolved_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -106,10 +110,22 @@ export function createDb(dbPath) {
       review_note TEXT,
       review_note_by TEXT,
       review_note_at TEXT,
+      resolution_note TEXT,
+      resolved_at TEXT,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
   `);
+
+  const existingColumns = new Set(
+    db.prepare('PRAGMA table_info(bugs)').all().map((col) => col.name)
+  );
+  if (!existingColumns.has('resolution_note')) {
+    db.exec('ALTER TABLE bugs ADD COLUMN resolution_note TEXT;');
+  }
+  if (!existingColumns.has('resolved_at')) {
+    db.exec('ALTER TABLE bugs ADD COLUMN resolved_at TEXT;');
+  }
 
   const countRow = db.prepare('SELECT COUNT(*) AS count FROM bugs').get();
   if (countRow.count === 0) {
@@ -117,8 +133,9 @@ export function createDb(dbPath) {
     const insert = db.prepare(`
       INSERT INTO bugs (
         title, description, severity, status, reporter_name,
-        review_note, review_note_by, review_note_at, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        review_note, review_note_by, review_note_at,
+        resolution_note, resolved_at, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
     for (const seed of SEED_BUGS) {
       insert.run(
@@ -130,6 +147,8 @@ export function createDb(dbPath) {
         seed.reviewNote,
         seed.reviewNoteBy,
         seed.reviewNoteAt,
+        seed.resolutionNote ?? null,
+        seed.resolvedAt ?? null,
         now,
         now
       );
@@ -201,6 +220,8 @@ export function updateBug(db, id, patch) {
   const sets = [];
   const params = [];
 
+  const now = new Date().toISOString();
+
   if (patch.severity !== undefined) {
     sets.push('severity = ?');
     params.push(patch.severity);
@@ -208,6 +229,16 @@ export function updateBug(db, id, patch) {
   if (patch.status !== undefined) {
     sets.push('status = ?');
     params.push(patch.status);
+    if (patch.status === 'Resolved' && patch.resolutionNote === undefined && !existing.resolvedAt) {
+      sets.push('resolved_at = ?');
+      params.push(now);
+    } else if (patch.status !== 'Resolved' && patch.status !== 'Closed' && patch.resolutionNote === undefined) {
+      sets.push('resolution_note = NULL', 'resolved_at = NULL');
+    }
+  }
+  if (patch.resolutionNote !== undefined) {
+    sets.push('resolution_note = ?', 'resolved_at = ?');
+    params.push(patch.resolutionNote, now);
   }
   if (patch.clearReviewNote === true) {
     sets.push('review_note = NULL', 'review_note_by = NULL', 'review_note_at = NULL');
@@ -215,7 +246,6 @@ export function updateBug(db, id, patch) {
 
   if (sets.length === 0) return existing;
 
-  const now = new Date().toISOString();
   sets.push('updated_at = ?');
   params.push(now, id);
 

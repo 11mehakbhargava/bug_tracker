@@ -152,4 +152,49 @@ describe('SQLite bug store', () => {
       db.close();
     }
   });
+
+  it('stores resolutionNote and resolvedAt, clears them on reopen, and migrates legacy DBs', async () => {
+    const { DatabaseSync } = await import('node:sqlite');
+    const { dir, dbPath } = makeTempDbPath();
+    tempDirs.push(dir);
+
+    // Simulate an existing DB created before resolution_note/resolved_at existed
+    const legacy = new DatabaseSync(dbPath);
+    legacy.exec(`
+      CREATE TABLE bugs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL,
+        severity TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Open',
+        reporter_name TEXT NOT NULL,
+        review_note TEXT,
+        review_note_by TEXT,
+        review_note_at TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+      INSERT INTO bugs (title, description, severity, status, reporter_name, created_at, updated_at)
+      VALUES ('Legacy bug', 'Legacy desc here', 'High', 'Open', 'Mehak (QA)', '2026-12-11T00:00:00.000Z', '2026-12-11T00:00:00.000Z');
+    `);
+    legacy.close();
+
+    const db = createDb(dbPath);
+    try {
+      const resolved = updateBug(db, 1, {
+        status: 'Resolved',
+        resolutionNote: 'Fixed button handler and responsive width.'
+      });
+      assert.equal(resolved.status, 'Resolved');
+      assert.equal(resolved.resolutionNote, 'Fixed button handler and responsive width.');
+      assert.ok(resolved.resolvedAt);
+
+      const reopened = updateBug(db, 1, { status: 'Open' });
+      assert.equal(reopened.status, 'Open');
+      assert.equal(reopened.resolutionNote, null);
+      assert.equal(reopened.resolvedAt, null);
+    } finally {
+      db.close();
+    }
+  });
 });

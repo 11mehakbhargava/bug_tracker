@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { validateBugForm, validateReviewNoteInput } from '../src/validation.js';
+import {
+  validateBugForm,
+  validateReviewNoteInput,
+  validateResolutionInput
+} from '../src/validation.js';
 
 describe('client form validation', () => {
   it('accepts valid bug report fields and trims whitespace', () => {
@@ -73,5 +77,19 @@ describe('client form validation', () => {
     assert.equal(badRes.ok, false);
     assert.ok(badRes.errors.reviewNote);
     assert.ok(badRes.errors.reviewNoteBy);
+  });
+
+  it('validates admin resolution note input for length and whitespace', () => {
+    const okRes = validateResolutionInput('  Fixed click handler on mobile Safari  ');
+    assert.equal(okRes.ok, true);
+    assert.equal(okRes.value, 'Fixed click handler on mobile Safari');
+
+    const blankRes = validateResolutionInput('   ');
+    assert.equal(blankRes.ok, false);
+    assert.ok(blankRes.error);
+
+    const shortRes = validateResolutionInput('ok');
+    assert.equal(shortRes.ok, false);
+    assert.ok(shortRes.error);
   });
 });

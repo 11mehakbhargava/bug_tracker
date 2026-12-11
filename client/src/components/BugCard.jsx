@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { SEVERITIES, STATUSES } from '../constants.js';
-import { validateReviewNoteInput } from '../validation.js';
+import { validateResolutionInput, validateReviewNoteInput } from '../validation.js';
 
 function badgeSlug(value) {
   return value.toLowerCase().replace(/\s+/g, '-');
@@ -22,10 +22,18 @@ export function BugCard({ bug, role, onUpdateBug, onSubmitReviewNote }) {
   const isAdmin = role === 'admin';
   const [busy, setBusy] = useState(false);
   const [cardError, setCardError] = useState('');
+
+  // Reporter-to-Admin review request state
   const [noteOpen, setNoteOpen] = useState(false);
   const [noteText, setNoteText] = useState('');
   const [noteBy, setNoteBy] = useState(bug.reporterName || '');
   const [noteErrors, setNoteErrors] = useState({});
+
+  // Admin resolve-bug state
+  const [resolveOpen, setResolveOpen] = useState(false);
+  const [resolutionText, setResolutionText] = useState(bug.resolutionNote || '');
+  const [clearNoteOnResolve, setClearNoteOnResolve] = useState(true);
+  const [resolveError, setResolveError] = useState('');
 
   async function handlePatch(patch) {
     setCardError('');
@@ -62,6 +70,39 @@ export function BugCard({ bug, role, onUpdateBug, onSubmitReviewNote }) {
     }
   }
 
+  async function handleResolveSubmit(event) {
+    event.preventDefault();
+    setCardError('');
+    const check = validateResolutionInput(resolutionText);
+    if (!check.ok) {
+      setResolveError(check.error);
+      return;
+    }
+
+    const patch = {
+      status: 'Resolved',
+      resolutionNote: check.value
+    };
+    if (bug.reviewNote && clearNoteOnResolve) {
+      patch.clearReviewNote = true;
+    }
+
+    setBusy(true);
+    try {
+      await onUpdateBug(bug.id, patch);
+      setResolveError('');
+      setResolveOpen(false);
+    } catch (err) {
+      if (err.errors?.resolutionNote) {
+        setResolveError(err.errors.resolutionNote);
+      } else {
+        setCardError(err.message || 'Failed to resolve bug.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <article className="bug-card" data-bug-id={bug.id}>
       <div className="bug-card-top">
@@ -86,6 +127,18 @@ export function BugCard({ bug, role, onUpdateBug, onSubmitReviewNote }) {
             </span>
           </div>
           <p className="review-note-text">{bug.reviewNote}</p>
+        </div>
+      )}
+
+      {bug.resolutionNote && (
+        <div className="resolution-box">
+          <div className="resolution-header">
+            <span className="resolution-badge">Resolved by Admin</span>
+            {bug.resolvedAt && (
+              <span className="resolution-meta">{formatDate(bug.resolvedAt)}</span>
+            )}
+          </div>
+          <p className="resolution-text">{bug.resolutionNote}</p>
         </div>
       )}
 
@@ -119,16 +172,35 @@ export function BugCard({ bug, role, onUpdateBug, onSubmitReviewNote }) {
         </label>
 
         {isAdmin ? (
-          bug.reviewNote && (
+          <div className="admin-actions">
+            {bug.reviewNote && (
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={busy}
+                onClick={() => handlePatch({ clearReviewNote: true })}
+              >
+                Mark Note Addressed
+              </button>
+            )}
             <button
               type="button"
-              className="btn-secondary"
+              className="btn-resolve"
               disabled={busy}
-              onClick={() => handlePatch({ clearReviewNote: true })}
+              onClick={() => {
+                setResolveOpen((prev) => !prev);
+                setResolutionText(bug.resolutionNote || '');
+                setResolveError('');
+                setCardError('');
+              }}
             >
-              Mark Note Addressed
+              {resolveOpen
+                ? 'Cancel'
+                : bug.status === 'Resolved'
+                  ? 'Update Resolution'
+                  : 'Resolve Bug'}
             </button>
-          )
+          </div>
         ) : (
           <div className="reporter-actions">
             <span className="lock-hint">Admin only</span>
@@ -146,6 +218,41 @@ export function BugCard({ bug, role, onUpdateBug, onSubmitReviewNote }) {
           </div>
         )}
       </div>
+
+      {isAdmin && resolveOpen && (
+        <form className="resolve-form" onSubmit={handleResolveSubmit} noValidate>
+          <div className="field" style={{ width: '100%' }}>
+            <label htmlFor={`resolve-note-${bug.id}`}>Resolution Note (What was fixed?) *</label>
+            <textarea
+              id={`resolve-note-${bug.id}`}
+              rows={2}
+              value={resolutionText}
+              onChange={(e) => {
+                setResolutionText(e.target.value);
+                setResolveError('');
+              }}
+              placeholder="e.g. Fixed mobile button click handler and verified responsive state."
+              aria-invalid={Boolean(resolveError)}
+            />
+            {resolveError && <p className="field-error" role="alert">{resolveError}</p>}
+          </div>
+
+          {bug.reviewNote && (
+            <label className="checkbox-row">
+              <input
+                type="checkbox"
+                checked={clearNoteOnResolve}
+                onChange={(e) => setClearNoteOnResolve(e.target.checked)}
+              />
+              <span>Also mark Reporter review request as addressed</span>
+            </label>
+          )}
+
+          <button type="submit" className="btn-resolve btn-sm" disabled={busy}>
+            {busy ? 'Resolving...' : 'Confirm Resolve'}
+          </button>
+        </form>
+      )}
 
       {!isAdmin && noteOpen && (
         <form className="note-form" onSubmit={handleSendNote} noValidate>
