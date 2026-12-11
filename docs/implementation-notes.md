@@ -45,6 +45,7 @@ The application uses a clean two-tier architecture with two completely separate 
 
 Verified via automated `node:test` suites and Vite production build:
 
-- **Backend Suite (`cd server && npm test` — 20/20 passing):** Covers SQLite seeding, DB reopen persistence & schema migration, literal `LIKE` wildcard filtering, validation boundaries (including `resolutionNote`), CORS preflight (`X-User-Role`), `400`/`403`/`404` enforcement, and review notes.
+- **Backend Suite (`cd server && npm test` — 21/21 passing):** Covers SQLite seeding, DB reopen persistence & schema migration, literal `LIKE` wildcard filtering, validation boundaries (including `resolutionNote`), CORS preflight & multi-origin normalization (`X-User-Role`), `400`/`403`/`404` enforcement, and review notes.
 - **Frontend Suite (`cd client && npm test` — 5/5 passing):** Covers client form/review-note/resolution validation and `AbortSignal` forwarding to `http://localhost:3001`.
 - **Frontend Build (`cd client && npm run build`):** Produces clean Vite production bundle.
+- **Live Deployment Verified:** Frontend hosted on Vercel (`https://bug-tracker-chi-gules.vercel.app`) connected to Render API (`https://bug-tracker-lvfv.onrender.com`) with zero login gate.

@@ -4,6 +4,12 @@ Standalone fullstack Bug Tracker prototype built for **ASSESSMENT FS-011** using
 
 > **Simulated Environment:** Uses fictional team names and synthetic bug records only — zero real credentials, passwords, or personal data.
 
+## Live Deployment
+
+- **Live Web App (Vercel, No Login Required):** https://bug-tracker-chi-gules.vercel.app
+- **Backend API (Render):** https://bug-tracker-lvfv.onrender.com/api/health
+- **GitHub Repository:** https://github.com/11mehakbhargava/bug_tracker
+
 ## Key Features
 
 - **Report Bugs (`POST /api/bugs`):** Submit `Title`, `Description`, `Severity` (`Low`, `Medium`, `High`, `Critical`), and fictional `Reporter Name` with initial status enforced to `Open`.
@@ -64,7 +70,7 @@ Open `http://localhost:5173` in your browser. *(Optional env vars: `PORT` and `C
 
 ## Running Tests Independently
 
-- **Backend tests (`20` tests):**
+- **Backend tests (`21` tests):**
   ```bash
   cd server
   npm test
