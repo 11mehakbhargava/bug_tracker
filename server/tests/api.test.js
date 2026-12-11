@@ -6,11 +6,11 @@ import path from 'node:path';
 import { createDb } from '../src/db.js';
 import { createApp } from '../src/app.js';
 
-function startTestServer() {
+function startTestServer(appOptions) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'novatrack-api-'));
   const dbPath = path.join(dir, 'api-test.db');
   const db = createDb(dbPath);
-  const app = createApp(db);
+  const app = createApp(db, appOptions);
 
   return new Promise((resolve) => {
     const server = app.listen(0, '127.0.0.1', () => {
@@ -54,6 +54,22 @@ describe('Express bug tracker API', () => {
     assert.equal(preflight.headers.get('access-control-allow-origin'), 'http://localhost:5173');
     const allowedHeaders = (preflight.headers.get('access-control-allow-headers') || '').toLowerCase();
     assert.ok(allowedHeaders.includes('x-user-role'));
+  });
+
+  it('supports comma-separated CORS origins and strips trailing slashes', async () => {
+    const ctx = await startTestServer({
+      corsOrigin: 'https://novatrack-demo.vercel.app/, http://localhost:5173/'
+    });
+    active.push(ctx);
+
+    const res = await fetch(`${ctx.baseUrl}/api/health`, {
+      headers: { Origin: 'https://novatrack-demo.vercel.app' }
+    });
+    assert.equal(res.status, 200);
+    assert.equal(
+      res.headers.get('access-control-allow-origin'),
+      'https://novatrack-demo.vercel.app'
+    );
   });
 
   it('GET /api/bugs returns 6 seeded bugs, stats, and supports filters and empty results', async () => {

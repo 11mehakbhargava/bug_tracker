@@ -37,16 +37,30 @@ function requireRole(allowedRoles, forbiddenMessage) {
   };
 }
 
+function parseAllowedOrigins(rawOrigin) {
+  return String(rawOrigin || 'http://localhost:5173')
+    .split(',')
+    .map((item) => item.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 /**
  * Create the standalone Express REST API wired to the provided SQLite database.
  */
 export function createApp(db, options = {}) {
   const app = express();
-  const allowedOrigin = options.corsOrigin || process.env.CORS_ORIGIN || 'http://localhost:5173';
+  const allowedOrigins = parseAllowedOrigins(options.corsOrigin || process.env.CORS_ORIGIN);
 
   app.use(
     cors({
-      origin: allowedOrigin,
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes(normalized)) {
+          return callback(null, true);
+        }
+        return callback(null, false);
+      },
       methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'X-User-Role']
     })
